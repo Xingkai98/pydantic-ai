@@ -466,6 +466,16 @@ class EvaluationReport(Generic[InputsT, OutputT, MetadataT]):
         If you want more control over the output, use `console_table` instead and pass it to `rich.Console.print`.
         """
         if console is None:  # pragma: no branch
+            # Replace unencodable characters (e.g. ✔ U+2714, ✗ U+2717, → U+2192)
+            # instead of raising UnicodeEncodeError on Windows with non-UTF-8
+            # code pages when stdout is redirected (#7281).
+            import sys as _sys
+
+            if hasattr(_sys.stdout, 'reconfigure'):
+                try:
+                    _sys.stdout.reconfigure(errors='replace')
+                except Exception:  # pragma: no cover
+                    pass
             console = Console(width=width)
 
         metadata_panel = self._metadata_panel(baseline=baseline)
